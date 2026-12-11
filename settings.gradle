@@ -18,7 +18,6 @@ rootProject.name = "Emanate"
 
 include ':emanate-core',
         ':emanate-android',
-        ':emanate-android-view',
         ':emanate-compose',
         ':emanate-compose-android',
         ':emanate-compose-nav2',

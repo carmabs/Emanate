@@ -66,7 +66,7 @@ dependencies {
 | `emanate-compose`              | Compose Multiplatform screens: `EmaScreen`, back handling, the ViewModel holder, the saved state and previews. Pure Kotlin Multiplatform.            |
 | `emanate-compose-android`      | The Android part of the Compose screens: permissions and texts and images from resources. It brings `emanate-compose`.                            |
 | `emanate-compose-nav2` | Emanate screens in a Navigation Compose graph (`emaScreen`, `emaDialog`). See [Compose navigation](compose/navigation.md).                        |
-| `emanate-android`              | The integration with the Android platform: configuration, initializers and permissions.                             |
+| `emanate-android`              | The integration with the Android platform: configuration, logging, texts and permissions.                             |
 | `emanate-serialization`        | Saves any serializable value of the state across process death. Based on kotlinx.serialization. See the [backup plugin](guides/process-death.md). |
 | `emanate-test`                 | Records and checks `EmaViewModel` and `EmaSource` in your unit tests. See [Testing](guides/testing.md).                                           |
 

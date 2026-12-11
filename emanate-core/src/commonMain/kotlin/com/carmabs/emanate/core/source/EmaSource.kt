@@ -11,7 +11,7 @@ import com.carmabs.emanate.core.broadcast.EmaActionBroadcaster
 import com.carmabs.emanate.core.error.runHandlingErrors
 import com.carmabs.emanate.core.model.EmaConfiguration
 import com.carmabs.emanate.core.sideeffect.SideEffectOutputRecorder
-import com.carmabs.emanate.core.sideeffect.SideEffectResult
+import com.carmabs.emanate.core.sideeffect.launchSideEffect
 import com.carmabs.emanate.core.source.middleware.EmaMiddleware
 import com.carmabs.emanate.core.source.middleware.MiddlewareContext
 import com.carmabs.emanate.core.source.middleware.MiddlewareScope
@@ -368,9 +368,8 @@ class EmaSource<S : EmaState, A : EmaAction, E : EmaEvent> internal constructor(
         block: suspend () -> Unit
     ): Job {
         key?.let { removeJob(it)?.cancel() }
-        val job = SideEffectResult(
+        val job = launchScope.launchSideEffect(
             container = container,
-            scope = launchScope,
             logName = name,
             configuration = configuration,
             output = recorder?.let { { it.output() } }
@@ -380,7 +379,7 @@ class EmaSource<S : EmaState, A : EmaAction, E : EmaEvent> internal constructor(
             } else if (withTimeoutOrNull(timeout) { block() } == null) {
                 onTimeout()
             }
-        }.job
+        }
         key?.let {
             putJob(it, job)
             job.invokeOnCompletion { _ -> removeJob(it, job) }

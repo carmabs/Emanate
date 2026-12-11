@@ -1,24 +1,14 @@
 @file:Suppress("DEPRECATION")
 
 import com.carmabs.emanate.core.Emanate
-import com.carmabs.emanate.core.action.DefaultEmaActionDispatcher
 import com.carmabs.emanate.core.action.EmaAction
-import com.carmabs.emanate.core.action.EmaActionDispatcher
 import com.carmabs.emanate.core.concurrency.EmaDispatchers
-import com.carmabs.emanate.core.delegate.emaBooleanDelegate
-import com.carmabs.emanate.core.delegate.emaStartTriggerDelegate
-import com.carmabs.emanate.core.delegate.emaSyncDelegate
 import com.carmabs.emanate.core.dialog.EmaDialogListener
-import com.carmabs.emanate.core.extension.concat
-import com.carmabs.emanate.core.extension.until
-import com.carmabs.emanate.core.extension.untilInstanceOf
-import com.carmabs.emanate.core.extension.whileIsInstanceOf
 import com.carmabs.emanate.core.initializer.EmaInitializer
 import com.carmabs.emanate.core.logging.EmaDataClassPrinter
 import com.carmabs.emanate.core.logging.toStringPretty
 import com.carmabs.emanate.core.manager.PermissionState
 import com.carmabs.emanate.core.model.EmaConfiguration
-import com.carmabs.emanate.core.model.EmaImage
 import com.carmabs.emanate.core.model.EmaMultiplePermissionRequest
 import com.carmabs.emanate.core.model.EmaPermissionRequest
 import com.carmabs.emanate.core.model.EmaResult
@@ -29,44 +19,45 @@ import com.carmabs.emanate.core.model.mapError
 import com.carmabs.emanate.core.model.mapResult
 import com.carmabs.emanate.core.model.onFailure
 import com.carmabs.emanate.core.model.onSuccess
-import com.carmabs.emanate.core.selector.EmaUniqueSelector
 import com.carmabs.emanate.core.state.EmaEvent
 import com.carmabs.emanate.core.state.EmaState
 import com.carmabs.emanate.core.usecase.EmaFlowUseCase
 import com.carmabs.emanate.core.usecase.EmaSyncUseCase
 import com.carmabs.emanate.core.usecase.EmaUseCase
 import com.carmabs.emanate.core.utils.EmaUtils
-import com.carmabs.emanate.core.value.EmaUriRes
-import com.carmabs.emanate.core.value.EmaUriType
 import com.carmabs.emanate.core.viewmodel.EmaLifecycle
-import com.carmabs.emanate.core.viewmodel.EmaViewModelClassic
+import com.carmabs.emanate.core.viewmodel.EmaViewModel
 import com.carmabs.emanate.core.viewmodel.EmaViewModelContract
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.resume
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+
+data class CounterState(val count: Int = 0, val text: String = "") : EmaState
+
+sealed interface CounterAction : EmaAction {
+    data object Increment : CounterAction
+    data class Write(val text: String) : CounterAction
+}
+
+data class CounterInitializer(val start: Int) : EmaInitializer
 
 class EmaResultTest {
 
@@ -123,11 +114,6 @@ class EmaResultTest {
 
 class EmaModelTest {
 
-    @AfterTest
-    fun tearDown() {
-        Emanate.reset()
-    }
-
     @Test
     fun `Emanate uses the default configuration until it is initialized once`() {
         assertSame(Emanate.configuration, Emanate.configuration)
@@ -136,6 +122,11 @@ class EmaModelTest {
         Emanate.init(configuration)
         assertSame(configuration, Emanate.configuration)
         assertFailsWith<IllegalStateException> { Emanate.init(EmaConfiguration()) }
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Emanate.reset()
     }
 
     @Test
@@ -159,12 +150,18 @@ class EmaModelTest {
             override suspend fun useCaseFunction(input: Unit) = currentCoroutineContext()[ContinuationInterceptor]
         }
 
-        val viewModel = object : EmaViewModelClassic<EmaState.EMPTY, EmaEvent.EMPTY>(EmaState.EMPTY) {
-            val interceptor = scope.coroutineContext[ContinuationInterceptor]
-            override fun onStateCreated(initializer: EmaInitializer?) = Unit
+        var interceptor: ContinuationInterceptor? = null
+        val viewModel = object : EmaViewModel<EmaState.EMPTY, EmaAction, EmaEvent.EMPTY>(EmaState.EMPTY) {
+            override fun setup() = source {
+                sideEffects {
+                    add<EmaInitializer> { interceptor = currentCoroutineContext()[ContinuationInterceptor] }
+                }
+            }
         }
+        viewModel.onCreated()
+        advanceUntilIdle()
 
-        assertSame(main, viewModel.interceptor)
+        assertSame(main, interceptor)
         assertSame(io, useCase(Unit))
     }
 
@@ -214,14 +211,6 @@ class EmaModelTest {
     }
 
     @Test
-    fun `action dispatchers`() {
-        val received = mutableListOf<CounterAction>()
-        DefaultEmaActionDispatcher<CounterAction> { received.add(it) }.dispatch(CounterAction.Increment)
-        EmaActionDispatcher.EMPTY.dispatch(CounterAction.Increment)
-        assertEquals(listOf<CounterAction>(CounterAction.Increment), received)
-    }
-
-    @Test
     fun `empty ViewModel does nothing`() = runTest {
         val viewModel = EmaViewModelContract.EMPTY
         viewModel.onCreated()
@@ -234,19 +223,6 @@ class EmaModelTest {
         assertEquals(EmaState.EMPTY, viewModel.initialState)
         assertEquals(EmaState.EMPTY, viewModel.stateFlow.value)
         assertEquals(emptyList(), viewModel.eventFlow.toList())
-    }
-
-    @Test
-    fun `images compare their content`() {
-        assertEquals(EmaImage.ByteArray(byteArrayOf(1, 2)), EmaImage.ByteArray(byteArrayOf(1, 2)))
-        assertEquals(EmaImage.ByteArray(byteArrayOf(1, 2)).hashCode(), EmaImage.ByteArray(byteArrayOf(1, 2)).hashCode())
-        assertNotEquals(EmaImage.ByteArray(byteArrayOf(1)), EmaImage.ByteArray(byteArrayOf(2)))
-        assertNotEquals<Any>(EmaImage.ByteArray(byteArrayOf(1)), "image")
-        assertEquals(EmaImage.Id(1, width = 2), EmaImage.Id(1, width = 2))
-        val uri = EmaImage.Uri(EmaUriRes("a", EmaUriType.Drawable), height = 3, colorTint = 4)
-        assertEquals(3, uri.height)
-        assertEquals(4, uri.colorTint)
-        assertNull(uri.width)
     }
 
     @Test
@@ -280,45 +256,6 @@ class EmaModelTest {
         listener.onDestroyed()
         assertEquals(1, backs)
     }
-
-    @Test
-    fun `unique selector selects one option and deselects the rest`() {
-        val selected = mutableListOf<String>()
-        val unselected = mutableListOf<String>()
-        EmaUniqueSelector(
-            listOf("a", "b", "c"),
-            object : EmaUniqueSelector.OnSelectionListener<String> {
-                override fun onSelected(option: String) {
-                    selected.add(option)
-                }
-
-                override fun onUnselected(option: String) {
-                    unselected.add(option)
-                }
-            }
-        ).select("b")
-        assertEquals(listOf("b"), selected)
-        assertEquals(listOf("a", "c"), unselected)
-    }
-
-    private class Delegates {
-        var flag by emaBooleanDelegate<Delegates>(false)
-        var value by emaSyncDelegate("a")
-        val trigger by emaStartTriggerDelegate()
-    }
-
-    @Test
-    fun `delegates store their values`() {
-        val delegates = Delegates()
-        assertFalse(delegates.flag)
-        delegates.flag = true
-        assertTrue(delegates.flag)
-        assertEquals("a", delegates.value)
-        delegates.value = "b"
-        assertEquals("b", delegates.value)
-        assertSame(delegates.trigger, delegates.trigger)
-        assertFalse(delegates.trigger.hasBeenStarted)
-    }
 }
 
 private class Doubler : EmaUseCase<Int, Int>() {
@@ -342,31 +279,6 @@ class EmaCoroutinesTest {
         assertEquals(4, Doubler()(2, dispatcher))
         assertEquals(listOf(1, 2, 3), Counter()(3, dispatcher).toList())
         assertEquals("EMA", Upper()("ema"))
-    }
-
-    @Test
-    fun `requireMinDurationOf waits at least the given time`() = runTest {
-        val result = EmaUtils.Coroutines.requireMinDurationOf(500.milliseconds) { "done" }
-        assertEquals("done", result)
-        // The real time spent is subtracted, so the virtual delay can be a few milliseconds shorter
-        assertTrue(testScheduler.currentTime >= 400)
-    }
-
-    @Test
-    fun `suspendCoroutineWithTimeout resumes or times out`() = runTest {
-        assertEquals(1, EmaUtils.Coroutines.suspendCoroutineWithTimeout<Int>(100.milliseconds) { it.resume(1) })
-        assertFailsWith<TimeoutCancellationException> {
-            EmaUtils.Coroutines.suspendCoroutineWithTimeout<Int>(100.milliseconds) { }
-        }
-    }
-
-    @Test
-    fun `flow extensions`() = runTest {
-        val values: Flow<Any> = flowOf(1, 2, "three", 4)
-        assertEquals(listOf<Any>(1, 2), values.whileIsInstanceOf(Int::class).toList())
-        assertEquals("three", values.untilInstanceOf(String::class))
-        assertEquals(4, flowOf(1, 4, 6).until { it > 3 })
-        assertEquals(listOf(1, 2, 3), flowOf(1, 2).concat(flowOf(3)).toList())
     }
 
     @Test

@@ -11,9 +11,6 @@ package com.carmabs.emanate.core.manager
  */
 fun Map<String, Boolean>.isPermissionGranted(permission: String): Boolean = this[permission] ?: false
 
-fun Map<String, PermissionState>.isPermissionStateGranted(permission: String): Boolean =
-    this[permission] == PermissionState.GRANTED
-
 fun Map<String, Boolean>.areAllPermissionsGranted(): Boolean {
     val permissions = this
     var granted = true

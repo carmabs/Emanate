@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package com.carmabs.emanate.compose.nav2
 
 import androidx.compose.foundation.clickable
@@ -10,10 +8,14 @@ import androidx.compose.ui.Modifier
 import com.carmabs.emanate.compose.ui.EmaScreenContent
 import com.carmabs.emanate.core.action.EmaAction
 import com.carmabs.emanate.core.action.EmaActionDispatcher
+import com.carmabs.emanate.core.concurrency.EmaDispatchers
 import com.carmabs.emanate.core.initializer.EmaInitializer
+import com.carmabs.emanate.core.model.EmaConfiguration
 import com.carmabs.emanate.core.state.EmaEvent
 import com.carmabs.emanate.core.state.EmaState
-import com.carmabs.emanate.core.viewmodel.EmaViewModelAction
+import com.carmabs.emanate.core.viewmodel.EmaLifecycle
+import com.carmabs.emanate.core.viewmodel.EmaViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -43,36 +45,38 @@ object RouteInitializerSerializer : KSerializer<RouteInitializer> {
     override fun deserialize(decoder: Decoder) = RouteInitializer(decoder.decodeString())
 }
 
-class CounterViewModel : EmaViewModelAction<CounterState, CounterAction, CounterEvent>(CounterState()) {
+/**
+ * It runs unconfined, so the actions are processed when they are dispatched
+ */
+class CounterViewModel :
+    EmaViewModel<CounterState, CounterAction, CounterEvent>(
+        CounterState(),
+        EmaConfiguration(dispatchers = EmaDispatchers(main = Dispatchers.Unconfined))
+    ) {
     val hooks = mutableListOf<String>()
     var initializer: EmaInitializer? = null
 
-    override fun onStateCreated(initializer: EmaInitializer?) {
-        hooks += "created"
-        this.initializer = initializer
-    }
-
-    override fun onViewStarted() {
-        hooks += "started"
-    }
-
-    override fun onViewResumed() {
-        hooks += "resumed"
-    }
-
-    override fun onViewPaused() {
-        hooks += "paused"
-    }
-
-    override fun onViewStopped() {
-        hooks += "stopped"
-    }
-
-    override fun onAction(action: CounterAction) {
-        when (action) {
-            CounterAction.Increment -> updateState { copy(count = count + 1) }
-            CounterAction.Back -> hooks += "back"
-            CounterAction.Notify -> publish(CounterEvent.Notified)
+    override fun setup() = source {
+        middlewares {
+            add<EmaInitializer> { action ->
+                hooks += "created"
+                initializer = action.takeUnless { it == EmaInitializer.EMPTY }
+                next()
+            }
+            add<EmaLifecycle> { action ->
+                if (action != EmaLifecycle.Destroyed) hooks += action::class.simpleName.orEmpty().lowercase()
+                next()
+            }
+            add<CounterAction.Back> {
+                hooks += "back"
+                next()
+            }
+        }
+        reducers {
+            add<CounterAction.Increment> { state.copy(count = state.count + 1) }
+        }
+        sideEffects {
+            add<CounterAction.Notify> { publish(CounterEvent.Notified) }
         }
     }
 }

@@ -13,7 +13,6 @@ rootProject.ext {
             artifactComposeId      : 'emanate-compose',
             artifactComposeAndroidId: 'emanate-compose-android',
             artifactComposeNav2Id  : 'emanate-compose-nav2',
-            artifactAndroidViewId  : 'emanate-android-view',
             artifactTestId         : 'emanate-test',
             javaVersion            : JavaVersion.VERSION_21,
             kotlinJvmTarget        : "21",
@@ -23,6 +22,5 @@ rootProject.ext {
             namespaceCompose       : 'com.carmabs.emanate.compose',
             namespaceComposeAndroid: 'com.carmabs.emanate.compose.android',
             namespaceComposeNav2   : 'com.carmabs.emanate.compose.nav2',
-            namespaceAndroidView   : 'com.carmabs.emanate.android.view'
     ]
 }

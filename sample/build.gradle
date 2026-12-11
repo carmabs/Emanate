@@ -10,7 +10,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.spotless)
-    alias(libs.plugins.navigation.safeargs) apply false
 }
 
 apply from: '../build-system/config.gradle'

@@ -73,14 +73,14 @@ Emanate.init(
 
 ## Dispatchers
 
-`EmaDispatchers` groups the three coroutine dispatchers that Emanate uses, one for each kind of work. It is the
+`EmaDispatchers` groups three coroutine dispatchers, one for each kind of work. It is the
 `dispatchers` property of the configuration, and each one is applied in a different place:
 
 | Dispatcher | Default                                                   | Where it is applied |
 |------------|-----------------------------------------------------------|---------------------|
 | `main`     | `Dispatchers.Main`                                        | The scope of every `EmaViewModel` and `EmaSource`. Everything the ViewModel does runs there: its middlewares, its reducers, its side effects and the dispatch of its actions. |
 | `io`       | `Dispatchers.IO` | The [use cases](../utils/use-cases.md): `EmaUseCase` and `EmaFlowUseCase` switch to it to run, so the side effect that calls them doesn't block `main`. |
-| `default`  | `Dispatchers.Default`                                     | The CPU-intensive work of `emanate-android`: the extensions that create bitmaps from a `ByteArray` or a drawable resource (`toBitmap`, `getBitmapFromResource`, `getBitmapCropFromResource`), and the coroutines of `EmaJobService`. |
+| `default`  | `Dispatchers.Default`                                     | The CPU-intensive work of your own code. Emanate doesn't run anything on it. |
 
 **`main`** is the one you will change most. A side effect runs on `main`, so it can read the state and dispatch actions
 safely, and the work that blocks is delegated to a use case, which switches to `io` itself:

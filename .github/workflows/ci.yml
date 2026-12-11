@@ -37,7 +37,6 @@ jobs:
           ./gradlew
           :emanate-core:allTests
           :emanate-android:testDebugUnitTest
-          :emanate-android-view:testDebugUnitTest
           :emanate-compose-android:testDebugUnitTest
           :emanate-compose-nav2:jvmTest
           :emanate-test:test

@@ -5,7 +5,7 @@
 | Module                         | Contents                                                                                          |
 | ------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `emanate-core`                 | Kotlin Multiplatform. All the code lives in `commonMain`.                                         |
-| `emanate-android`              | Android integration: configuration, initializers and permissions.                                 |
+| `emanate-android`              | Android integration: configuration, logging, texts and permissions.                                 |
 | `emanate-compose`              | Kotlin Multiplatform with Compose Multiplatform: screens, ViewModel holder and the saved state.   |
 | `emanate-compose-android`      | The Android part of Compose: permissions and texts and images from resources.                     |
 | `emanate-compose-nav2` | Navigation Compose support (`emaScreen`, `emaDialog`).                                            |

@@ -18,7 +18,6 @@ apply from: 'build-system/config.gradle'
 dependencies {
     kover project(':emanate-core')
     kover project(':emanate-android')
-    kover project(':emanate-android-view')
     kover project(':emanate-compose')
     kover project(':emanate-compose-android')
     kover project(':emanate-compose-nav2')

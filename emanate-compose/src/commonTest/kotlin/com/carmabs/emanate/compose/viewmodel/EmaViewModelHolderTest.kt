@@ -5,10 +5,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.carmabs.emanate.compose.savestate.EmaSaveStateManager
 import com.carmabs.emanate.compose.savestate.SavedStateSupport
-import com.carmabs.emanate.core.initializer.EmaInitializer
+import com.carmabs.emanate.core.action.EmaAction
+import com.carmabs.emanate.core.concurrency.EmaDispatchers
+import com.carmabs.emanate.core.model.EmaConfiguration
 import com.carmabs.emanate.core.state.EmaEvent
 import com.carmabs.emanate.core.state.EmaState
-import com.carmabs.emanate.core.viewmodel.EmaViewModelClassic
+import com.carmabs.emanate.core.viewmodel.EmaLifecycle
+import com.carmabs.emanate.core.viewmodel.EmaViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,17 +19,22 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 
-@Suppress("DEPRECATION")
-private class HolderViewModel : EmaViewModelClassic<HolderState, EmaEvent.EMPTY>(HolderState()) {
+private class HolderViewModel :
+    EmaViewModel<HolderState, EmaAction, EmaEvent.EMPTY>(
+        HolderState(),
+        EmaConfiguration(dispatchers = EmaDispatchers(main = Dispatchers.Unconfined))
+    ) {
     var destroyed = false
-    override fun onStateCreated(initializer: EmaInitializer?) = Unit
-    override fun onDestroy() {
-        destroyed = true
-    }
 
-    fun currentScope() = scope
+    override fun setup() = source {
+        middlewares {
+            add<EmaLifecycle.Destroyed> {
+                destroyed = true
+                next()
+            }
+        }
+    }
 }
 
 private data class HolderState(val value: Int = 0) : EmaState
@@ -37,18 +45,17 @@ class EmaViewModelHolderTest {
         ViewModelProvider.create(store, factory)
 
     @Test
-    fun `the holder gives its scope to the Ema ViewModel and clears it`() {
+    fun `the holder closes the Ema ViewModel when it is cleared`() {
         val store = ViewModelStore()
         val emaViewModel = HolderViewModel()
         val holder = provider(store, EmaViewModelFactory({ emaViewModel }, SavedStateHandle()))[
             emaViewModel.id, EmaViewModelHolder::class
         ]
         assertSame(emaViewModel, holder.emaViewModel)
-        assertTrue(emaViewModel.currentScope().isActive)
+        assertFalse(emaViewModel.destroyed)
 
         store.clear()
         assertTrue(emaViewModel.destroyed)
-        assertFalse(emaViewModel.currentScope().isActive)
     }
 
     @Test
