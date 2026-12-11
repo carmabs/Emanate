@@ -25,8 +25,6 @@ Use for analytics, logs, debounce, feature flags, simulated latency. Call `next(
 ## Lifecycle as actions
 
 `EmaInitializer` (once), `EmaLifecycle.Started/Resumed/Paused/Stopped/Destroyed`. Handle them like any action: `add<EmaLifecycle.Resumed> { dispatch(HomeAction.RefreshRequested) }`.
-`override val updateOnInitialization = false` delays the first draw until the first action/initializer (avoids empty flash).
-
 ## Pieces as values (injectable)
 
 ```kotlin

@@ -12,11 +12,9 @@ import com.carmabs.emanate.core.source.SourceSetup
 import com.carmabs.emanate.core.source.SourceSetupScope
 import com.carmabs.emanate.core.source.buildSourceSetup
 import com.carmabs.emanate.core.source.middleware.loggerMiddleware
-import com.carmabs.emanate.core.source.middleware.middlewareOf
 import com.carmabs.emanate.core.source.middleware.receivedActionLoggerMiddleware
 import com.carmabs.emanate.core.state.EmaEvent
 import com.carmabs.emanate.core.state.EmaState
-import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,16 +62,6 @@ abstract class EmaViewModel<S : EmaState, A : EmaAction, E : EmaEvent>(
      */
     protected fun source(setup: SourceSetupScope<S, A, E>.() -> Unit): SourceSetup<S, A, E> = buildSourceSetup(setup)
 
-    /**
-     * Marks the state as updated when an action of the screen or an initializer is received
-     */
-    private val updateTrackerMiddleware = middlewareOf<EmaState, Nothing, EmaAction>(EmaAction::class) { action ->
-        if (action !is EmaLifecycle && action != EmaInitializer.EMPTY && action != EmaAction.EMPTY) {
-            hasBeenUpdated = true
-        }
-        next()
-    }
-
     private val mutableStateFlow = MutableStateFlow(initialDataState)
 
     final override val stateFlow: StateFlow<S> = mutableStateFlow.asStateFlow()
@@ -111,8 +99,7 @@ abstract class EmaViewModel<S : EmaState, A : EmaAction, E : EmaEvent>(
             dispatcher = configuration.dispatchers.main,
             // The full log goes last, right before the reducers, so it logs the state they return
             middlewares = listOfNotNull(
-                configuration.logger?.let { receivedActionLoggerMiddleware(tag, it) },
-                updateTrackerMiddleware
+                configuration.logger?.let { receivedActionLoggerMiddleware(tag, it) }
             ) + sourceSetup.middlewares + listOfNotNull(
                 configuration.logger?.let { loggerMiddleware(tag, it, configuration.printer) }
             ),
@@ -125,20 +112,6 @@ abstract class EmaViewModel<S : EmaState, A : EmaAction, E : EmaEvent>(
             configuration = configuration
         )
     }
-
-    /**
-     * To determine if the view must be updated when view model is created automatically
-     */
-    protected open val updateOnInitialization: Boolean = true
-
-    /**
-     * Used to know if state has been updated at least once
-     */
-    @Volatile
-    private var hasBeenUpdated = false
-
-    final override val shouldRenderState: Boolean
-        get() = updateOnInitialization || hasBeenUpdated
 
     /**
      * Determine if the view model has initialized its state

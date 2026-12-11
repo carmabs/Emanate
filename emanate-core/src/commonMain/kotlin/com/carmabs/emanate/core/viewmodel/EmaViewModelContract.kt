@@ -25,11 +25,6 @@ interface EmaViewModelContract<S : EmaState, E : EmaEvent> : EmaEventConsumer<E>
         }
     val initialState: S
 
-    /**
-     * Used to know if subscribed view should render the state
-     */
-    val shouldRenderState: Boolean
-
     fun onCreated(initializer: EmaInitializer? = null)
 
     fun onStartView()
@@ -56,9 +51,6 @@ interface EmaViewModelContract<S : EmaState, E : EmaEvent> : EmaEventConsumer<E>
         override fun consumeEvent(event: EmaEvent.EMPTY) = Unit
 
         override val eventFlow: Flow<List<EmaEvent.EMPTY>> = emptyFlow()
-
-        override val shouldRenderState: Boolean
-            get() = true
 
         override fun onCreated(initializer: EmaInitializer?) = Unit
 

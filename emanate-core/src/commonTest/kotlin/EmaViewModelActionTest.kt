@@ -51,13 +51,10 @@ sealed interface CounterEvent : EmaEvent {
 
 data class CounterInitializer(val start: Int) : EmaInitializer
 
-class CounterViewModel(dispatcher: CoroutineDispatcher, private val renderOnInitialization: Boolean = true) :
+class CounterViewModel(dispatcher: CoroutineDispatcher) :
     EmaViewModelAction<CounterState, CounterAction, CounterEvent>(CounterState(), configurationOn(dispatcher)) {
 
     val hooks = mutableListOf<String>()
-
-    override val updateOnInitialization: Boolean
-        get() = renderOnInitialization
 
     override fun onStateCreated(initializer: EmaInitializer?) {
         hooks.add("created")
@@ -124,15 +121,13 @@ class EmaViewModelActionTest {
         Emanate.reset()
     }
 
-    private fun TestScope.createViewModel(renderOnInitialization: Boolean = true) =
-        CounterViewModel(UnconfinedTestDispatcher(testScheduler), renderOnInitialization)
+    private fun TestScope.createViewModel() = CounterViewModel(UnconfinedTestDispatcher(testScheduler))
 
     @Test
     fun `initial state is exposed before any update`() = runTest {
         val viewModel = createViewModel()
         assertEquals(CounterState(), viewModel.initialState)
         assertEquals(CounterState(), viewModel.stateFlow.value)
-        assertTrue(viewModel.shouldRenderState)
     }
 
     @Test
@@ -160,14 +155,6 @@ class EmaViewModelActionTest {
         viewModel.onPauseView()
         viewModel.onStopView()
         assertEquals(listOf("started", "resumed", "paused", "stopped"), viewModel.hooks)
-    }
-
-    @Test
-    fun `the state is not rendered before the first update when updateOnInitialization is false`() = runTest {
-        val viewModel = createViewModel(renderOnInitialization = false)
-        assertFalse(viewModel.shouldRenderState)
-        viewModel.dispatch(CounterAction.Increment)
-        assertTrue(viewModel.shouldRenderState)
     }
 
     @Test

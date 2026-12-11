@@ -56,24 +56,6 @@ abstract class EmaViewModelClassic<S : EmaState, E : EmaEvent>(
     protected val scope: CoroutineScope = CoroutineScope(SupervisorJob() + configuration.dispatchers.main)
 
     /**
-     * To determine if the view must be updated when view model is created automatically
-     */
-    protected open val updateOnInitialization: Boolean = true
-
-    /**
-     * Used to know if state has been updated at least once
-     */
-    private var hasBeenUpdated = false
-
-    /**
-     * Used to know if subscribed view should render the state
-     */
-    final override val shouldRenderState: Boolean
-        get() {
-            return updateOnInitialization || hasBeenUpdated
-        }
-
-    /**
      * Observable state that launch event every time a value is set. This value will be the state
      * of the view.
      */
@@ -95,9 +77,6 @@ abstract class EmaViewModelClassic<S : EmaState, E : EmaEvent>(
     override fun onCreated(initializer: EmaInitializer?) {
         if (!hasBeenInitialized) {
             hasBeenInitialized = true
-            if (updateOnInitialization) {
-                mStateFlow.tryEmit(state)
-            }
             handlingErrors("onStateCreated") { onStateCreated(initializer) }
             handlingErrors("onBroadcastListenerSetup") { onBroadcastListenerSetup() }
         }
@@ -231,7 +210,6 @@ abstract class EmaViewModelClassic<S : EmaState, E : EmaEvent>(
      */
     protected fun updateState(changeStateFunction: S.() -> S) {
         state = state.changeStateFunction()
-        hasBeenUpdated = true
         mStateFlow.value = state
     }
 

@@ -231,24 +231,6 @@ emaScreen(
 )
 ```
 
-## Drawing before the first change
-
-By default the screen draws the initial state at once. To avoid a flash of empty content, override
-`updateOnInitialization` with `false`: the screen waits until the ViewModel receives its first action of the screen, or
-an initializer other than `EmaInitializer.EMPTY`.
-
-```kotlin
-class HomeViewModel(
-    private val getFriendsUseCase: GetFriendsUseCase,
-    initialState: HomeState = HomeState.DEFAULT
-) : EmaViewModel<HomeState, HomeAction, HomeEvent>(initialState) {
-
-    override val updateOnInitialization = false
-
-    // ...
-}
-```
-
 ## Configuration
 
 The constructor also receives the `configuration` of the ViewModel: by default the one set with `Emanate.init`. It
