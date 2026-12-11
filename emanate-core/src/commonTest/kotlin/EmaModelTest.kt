@@ -233,7 +233,6 @@ class EmaModelTest {
         viewModel.consumeEvent(EmaEvent.EMPTY)
         assertEquals(EmaState.EMPTY, viewModel.initialState)
         assertEquals(EmaState.EMPTY, viewModel.stateFlow.value)
-        assertTrue(viewModel.shouldRenderState)
         assertEquals(emptyList(), viewModel.eventFlow.toList())
     }
 

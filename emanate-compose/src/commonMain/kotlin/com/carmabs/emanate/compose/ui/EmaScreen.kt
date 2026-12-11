@@ -142,7 +142,5 @@ private fun <S : EmaState, A : EmaAction, E : EmaEvent> RenderScreen(
         onBackCompleted = { backAction?.also(actions::dispatch) }
     )
 
-    if (vm.shouldRenderState) {
-        screenContent.onState(state, actions)
-    }
+    screenContent.onState(state, actions)
 }

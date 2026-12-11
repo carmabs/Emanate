@@ -14,7 +14,6 @@ import com.carmabs.emanate.core.state.EmaEvent
 import com.carmabs.emanate.core.state.EmaState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -116,14 +115,10 @@ private class ClosingViewModel(
 private class TestViewModel(
     dispatcher: CoroutineDispatcher,
     private val loadUseCase: LoadUseCase = LoadUseCase(),
-    logger: EmaLogger? = null,
-    private val renderOnInitialization: Boolean = true
+    logger: EmaLogger? = null
 ) : EmaViewModel<TestState, TestAction, TestEvent>(TestState(), configurationOn(dispatcher).copy(logger = logger)) {
 
     val received = mutableListOf<String>()
-
-    override val updateOnInitialization: Boolean
-        get() = renderOnInitialization
 
     /**
      * Reducer declared as a property of the view model
@@ -440,28 +435,6 @@ class EmaViewModelTest {
 
         assertTrue("lifecycle Destroyed" in viewModel.received)
         assertEquals(1, viewModel.stateFlow.value.count)
-    }
-
-    @Test
-    fun `the state is rendered on initialization by default`() = runTest {
-        val viewModel = TestViewModel(testDispatcher())
-
-        assertTrue(viewModel.shouldRenderState)
-    }
-
-    @Test
-    fun `without updateOnInitialization the state is rendered after the first action`() = runTest {
-        val viewModel = TestViewModel(testDispatcher(), renderOnInitialization = false)
-
-        viewModel.onCreated()
-        viewModel.onResumeView()
-        runCurrent()
-        assertFalse(viewModel.shouldRenderState)
-
-        viewModel.dispatch(TestAction.Increment)
-        runCurrent()
-        assertTrue(viewModel.shouldRenderState)
-        viewModel.close()
     }
 
     @Test

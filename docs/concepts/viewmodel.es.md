@@ -231,24 +231,6 @@ emaScreen(
 )
 ```
 
-## Pintar antes del primer cambio
-
-Por defecto la pantalla pinta el estado inicial al instante. Para evitar un parpadeo de contenido vacío, sobrescribe
-`updateOnInitialization` con `false`: la pantalla espera hasta que el ViewModel recibe su primera acción de la pantalla,
-o un inicializador distinto de `EmaInitializer.EMPTY`.
-
-```kotlin
-class HomeViewModel(
-    private val getFriendsUseCase: GetFriendsUseCase,
-    initialState: HomeState = HomeState.DEFAULT
-) : EmaViewModel<HomeState, HomeAction, HomeEvent>(initialState) {
-
-    override val updateOnInitialization = false
-
-    // ...
-}
-```
-
 ## Configuración
 
 El constructor también recibe la `configuration` del ViewModel: por defecto la establecida con `Emanate.init`. Decide
