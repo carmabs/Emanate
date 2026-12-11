@@ -828,17 +828,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pintar-antes-del-primer-cambio" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Pintar antes del primer cambio
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#configuración" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1626,17 +1615,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pintar-antes-del-primer-cambio" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Pintar antes del primer cambio
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#configuración" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1928,20 +1906,6 @@ cierra definitivamente, el ViewModel recibe <code>Destroyed</code> y se cierra. 
 <span class="w">    </span><span class="n">viewModel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">HomeViewModel</span><span class="p">(</span><span class="n">getFriendsUseCase</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
 <span class="w">    </span><span class="n">onEvent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="cm">/* navegación */</span><span class="w"> </span><span class="p">}</span>
 <span class="p">)</span>
-</code></pre></div>
-<h2 id="pintar-antes-del-primer-cambio">Pintar antes del primer cambio<a class="headerlink" href="#pintar-antes-del-primer-cambio" title="Permanent link">&para;</a></h2>
-<p>Por defecto la pantalla pinta el estado inicial al instante. Para evitar un parpadeo de contenido vacío, sobrescribe
-<code>updateOnInitialization</code> con <code>false</code>: la pantalla espera hasta que el ViewModel recibe su primera acción de la pantalla,
-o un inicializador distinto de <code>EmaInitializer.EMPTY</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">HomeViewModel</span><span class="p">(</span>
-<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">getFriendsUseCase</span><span class="p">:</span><span class="w"> </span><span class="n">GetFriendsUseCase</span><span class="p">,</span>
-<span class="w">    </span><span class="n">initialState</span><span class="p">:</span><span class="w"> </span><span class="n">HomeState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HomeState</span><span class="p">.</span><span class="na">DEFAULT</span>
-<span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">EmaViewModel</span><span class="o">&lt;</span><span class="n">HomeState</span><span class="p">,</span><span class="w"> </span><span class="n">HomeAction</span><span class="p">,</span><span class="w"> </span><span class="n">HomeEvent</span><span class="o">&gt;</span><span class="p">(</span><span class="n">initialState</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-
-<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">updateOnInitialization</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
-
-<span class="w">    </span><span class="c1">// ...</span>
-<span class="p">}</span>
 </code></pre></div>
 <h2 id="configuración">Configuración<a class="headerlink" href="#configuración" title="Permanent link">&para;</a></h2>
 <p>El constructor también recibe la <code>configuration</code> del ViewModel: por defecto la establecida con <code>Emanate.init</code>. Decide
